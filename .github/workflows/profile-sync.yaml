@@ -1,0 +1,62 @@
+name: Sync Profile Stats & Snake
+
+on:
+  # Refresh every 4 hours so GitHub Analytics stay up to date
+  schedule:
+    - cron: "0 */4 * * *"
+
+  # Allow manual runs from the GitHub Actions tab
+  workflow_dispatch:
+
+  # Refresh immediately on pushes to main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate GitHub Profile Summary Cards
+        uses: vn7n24fzkq/github-profile-summary-cards@v0.13.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.SUMMARY_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
+        with:
+          USERNAME: ${{ github.repository_owner }}
+          TIME_ZONE: Asia/Kolkata
+          THEME: tokyonight
+          AUTO_PUSH: false
+
+      - name: Generate GitHub Streak Card
+        env:
+          GITHUB_TOKEN: ${{ secrets.SUMMARY_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_USERNAME: ${{ github.repository_owner }}
+          TIME_ZONE: Asia/Kolkata
+        run: |
+          mkdir -p dist/cards
+          cp profile-summary-card-output/tokyonight/*.svg dist/cards/
+          python3 .github/scripts/generate_streak.py dist/cards/streak.svg
+
+      - name: Generate Contribution Snake SVGs
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/github-contribution-grid-snake.svg
+            dist/github-contribution-grid-snake-dark.svg?palette=github-dark
+
+      - name: Push generated assets to output branch
+        uses: crazy-max/ghaction-github-pages@v4
+        with:
+          target_branch: output
+          build_dir: dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

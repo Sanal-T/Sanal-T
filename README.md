@@ -137,16 +137,16 @@ Web-based API testing tool that generates and executes test suites directly from
 ## 📊 GitHub Analytics
 
 <p align="center">
-  <img height="175" src="https://github-readme-stats.vercel.app/api?username=Sanal-T&show_icons=true&theme=tokyonight&hide_border=true" alt="Sanal-T GitHub Stats" />
-  <img height="175" src="https://github-readme-stats.vercel.app/api/top-langs/?username=Sanal-T&layout=compact&theme=tokyonight&hide_border=true" alt="Top Languages" />
+  <img height="180" src="https://raw.githubusercontent.com/Sanal-T/Sanal-T/output/cards/3-stats.svg" alt="Sanal-T GitHub Stats" />
+  <img height="180" src="https://raw.githubusercontent.com/Sanal-T/Sanal-T/output/cards/2-most-commit-language.svg" alt="Top Commit Languages" />
 </p>
 
 <p align="center">
-  <img src="https://streak-stats.demolab.com?user=Sanal-T&theme=tokyonight&hide_border=true" alt="GitHub Streak" />
+  <img src="https://raw.githubusercontent.com/Sanal-T/Sanal-T/output/cards/streak.svg" alt="GitHub Streak" />
 </p>
 
 <p align="center">
-  <img src="https://github-profile-summary-cards.vercel.app/api/cards/profile-details?username=Sanal-T&theme=tokyonight" alt="GitHub Activity Summary" />
+  <img src="https://raw.githubusercontent.com/Sanal-T/Sanal-T/output/cards/0-profile-details.svg" alt="GitHub Activity Summary" />
 </p>
 
 ---
