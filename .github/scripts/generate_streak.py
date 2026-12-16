@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
-import urllib.error
 import urllib.request
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone, tzinfo
+from html.parser import HTMLParser
 from pathlib import Path
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+REST_USER_URL = "https://api.github.com/users/{login}"
+CONTRIB_HTML_URL = "https://github.com/users/{login}/contributions?from={year}-01-01&to={year}-12-31"
 GRAPHQL_URL = "https://api.github.com/graphql"
 
 YEARS_QUERY = """
@@ -42,6 +45,58 @@ query($login: String!, $from: DateTime!, $to: DateTime!) {
 """
 
 
+class ContributionsCalendarParser(HTMLParser):
+    """Parse daily contribution counts from GitHub's profile contributions HTML."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.id_to_date: dict[str, date] = {}
+        self.id_to_text: dict[str, str] = {}
+        self._active_tooltip_id: str | None = None
+        self._buf: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attr_map = dict(attrs)
+        if tag == "td" and "data-date" in attr_map and "id" in attr_map:
+            cell_id = attr_map["id"]
+            date_str = attr_map["data-date"]
+            if cell_id and date_str:
+                self.id_to_date[cell_id] = date.fromisoformat(date_str)
+        elif tag == "tool-tip" and "for" in attr_map:
+            self._active_tooltip_id = attr_map["for"]
+            self._buf = []
+
+    def handle_data(self, data: str) -> None:
+        if self._active_tooltip_id is not None:
+            self._buf.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "tool-tip" and self._active_tooltip_id is not None:
+            self.id_to_text[self._active_tooltip_id] = "".join(self._buf).strip()
+            self._active_tooltip_id = None
+            self._buf = []
+
+    def days(self) -> dict[date, int]:
+        """Return a mapping of date -> contribution count."""
+        parsed: dict[date, int] = {}
+        for cell_id, day_date in self.id_to_date.items():
+            tip = self.id_to_text.get(cell_id, "")
+            match = re.match(r"^(\d+)\s+contribution", tip)
+            count = int(match.group(1)) if match else 0
+            parsed[day_date] = max(parsed.get(day_date, 0), count)
+        return parsed
+
+
+def http_get_text(url: str, headers: dict[str, str] | None = None) -> str:
+    """Perform an HTTP GET request and return decoded UTF-8 body."""
+    req_headers = {"User-Agent": "Sanal-T-streak-generator"}
+    if headers:
+        req_headers.update(headers)
+    req = urllib.request.Request(url, headers=req_headers, method="GET")
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return resp.read().decode("utf-8")
+
+
 def graphql_request(query: str, variables: dict, token: str) -> dict:
     """Execute a GitHub GraphQL request and return the parsed data object."""
     payload = json.dumps({"query": query, "variables": variables}).encode("utf-8")
@@ -62,8 +117,30 @@ def graphql_request(query: str, variables: dict, token: str) -> dict:
     return body["data"]
 
 
-def fetch_contribution_days(login: str, token: str) -> tuple[date, dict[date, int]]:
-    """Fetch all daily contribution counts for a user across all active years."""
+def fetch_created_date(login: str, tz: tzinfo, token: str | None) -> date:
+    """Fetch account creation date in the configured timezone."""
+    headers = {"Accept": "application/vnd.github+json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    user_data = json.loads(http_get_text(REST_USER_URL.format(login=login), headers))
+    created_utc = datetime.fromisoformat(user_data["created_at"].replace("Z", "+00:00"))
+    return created_utc.astimezone(tz).date()
+
+
+def fetch_contribution_days_html(login: str, start_year: int, end_year: int) -> dict[date, int]:
+    """Fetch daily contribution counts (including anonymized private counts) from GitHub HTML."""
+    days: dict[date, int] = {}
+    for year in range(start_year, end_year + 1):
+        html = http_get_text(CONTRIB_HTML_URL.format(login=login, year=year))
+        parser = ContributionsCalendarParser()
+        parser.feed(html)
+        for d, count in parser.days().items():
+            days[d] = max(days.get(d, 0), count)
+    return days
+
+
+def fetch_contribution_days_graphql(login: str, token: str) -> tuple[date, dict[date, int]]:
+    """Fallback: fetch public contribution counts via GraphQL."""
     meta = graphql_request(YEARS_QUERY, {"login": login}, token)["user"]
     created_date = datetime.fromisoformat(meta["createdAt"].replace("Z", "+00:00")).date()
     years = sorted(set(meta["contributionsCollection"]["contributionYears"]))
@@ -199,19 +276,34 @@ def render_svg(stats: dict) -> str:
 """
 
 
+def resolve_timezone(tz_name: str) -> tzinfo:
+    """Resolve an IANA timezone name with a safe fallback when system tzdata is missing."""
+    try:
+        return ZoneInfo(tz_name)
+    except ZoneInfoNotFoundError:
+        if tz_name in ("Asia/Kolkata", "Asia/Calcutta"):
+            return timezone(timedelta(hours=5, minutes=30))
+        return timezone.utc
+
+
 def main() -> int:
     output_path = Path(sys.argv[1] if len(sys.argv) > 1 else "dist/cards/streak.svg")
     token = os.environ.get("GITHUB_TOKEN")
     login = os.environ.get("GITHUB_USERNAME") or os.environ.get("GITHUB_REPOSITORY_OWNER")
     tz_name = os.environ.get("TIME_ZONE", "Asia/Kolkata")
 
-    if not token:
-        raise SystemExit("GITHUB_TOKEN is required")
     if not login:
         raise SystemExit("GITHUB_USERNAME or GITHUB_REPOSITORY_OWNER is required")
 
-    today = datetime.now(ZoneInfo(tz_name)).date()
-    created_date, days = fetch_contribution_days(login, token)
+    tz = resolve_timezone(tz_name)
+    today = datetime.now(tz).date()
+    created_date = fetch_created_date(login, tz, token)
+    days = fetch_contribution_days_html(login, created_date.year, today.year)
+    if not days and token:
+        created_date, days = fetch_contribution_days_graphql(login, token)
+    if not days:
+        raise SystemExit("Failed to fetch contribution calendar data")
+
     stats = compute_streaks(days, today)
     stats["total_range"] = f"{fmt_date(created_date, today.year)} - Present"
 

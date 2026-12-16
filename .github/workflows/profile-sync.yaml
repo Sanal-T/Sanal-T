@@ -1,12 +1,14 @@
 name: Sync Profile Stats & Snake
 
 on:
-  # Refresh every 4 hours so GitHub Analytics stay up to date
+  # Staggered off :00 peak to reduce GitHub Actions cron throttling
   schedule:
-    - cron: "0 */4 * * *"
+    - cron: "23 */2 * * *"
 
-  # Allow manual runs from the GitHub Actions tab
+  # Allow manual runs from the GitHub Actions tab or external webhooks
   workflow_dispatch:
+  repository_dispatch:
+    types: [sync-profile]
 
   # Refresh immediately on pushes to main
   push:
@@ -15,6 +17,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: profile-sync
+  cancel-in-progress: true
 
 jobs:
   sync:
@@ -25,24 +31,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Generate GitHub Profile Summary Cards
-        uses: vn7n24fzkq/github-profile-summary-cards@v0.13.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.SUMMARY_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
-        with:
-          USERNAME: ${{ github.repository_owner }}
-          TIME_ZONE: Asia/Kolkata
-          THEME: tokyonight
-          AUTO_PUSH: false
-
       - name: Generate GitHub Streak Card
         env:
-          GITHUB_TOKEN: ${{ secrets.SUMMARY_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_USERNAME: ${{ github.repository_owner }}
           TIME_ZONE: Asia/Kolkata
         run: |
           mkdir -p dist/cards
-          cp profile-summary-card-output/tokyonight/*.svg dist/cards/
           python3 .github/scripts/generate_streak.py dist/cards/streak.svg
 
       - name: Generate Contribution Snake SVGs

@@ -91,54 +91,11 @@
 
 ---
 
-## 🚀 Featured Projects
-
-<table>
-<tr>
-<td width="50%" valign="top">
-
-### 📷 [AI-Powered-Camera-Attendance](https://github.com/Sanal-T/AI-Powered-Camera-Attendance)
-Automated attendance and payroll portal combining **InsightFace** CCTV face recognition, **YOLO** pose-based gate detection, WhatsApp message tracking, and Excel payroll reporting.
-
-`Python` `InsightFace` `YOLO` `OpenCV` `Flask`
-
-</td>
-<td width="50%" valign="top">
-
-### 🔬 [Insightive](https://github.com/Sanal-T/Insightive)
-Full-stack AI academic research assistant that helps students and researchers discover, analyze, and summarize research papers from a single unified interface.
-
-`TypeScript` `Next.js` `Genkit` `Gemini AI` `Python`
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-### 🧪 [Evolab](https://github.com/Sanal-T/Evolab)
-Experimental Python debugging agent that records execution runs, retrieves approved skills, and evaluates candidate skills against task outcomes.
-
-`Python` `AI Agents` `Skill Evaluation`
-
-</td>
-<td width="50%" valign="top">
-
-### 🛡️ [AI-API-Testing-Assistant](https://github.com/Sanal-T/AI-API-Testing-Assistant)
-Web-based API testing tool that generates and executes test suites directly from OpenAPI specifications with AI-powered edge-case generation and reports.
-
-`Python` `OpenAPI` `AI Testing`
-
-</td>
-</tr>
-</table>
-
----
-
 ## 📊 GitHub Analytics
 
 <p align="center">
-  <img height="180" src="https://raw.githubusercontent.com/Sanal-T/Sanal-T/output/cards/3-stats.svg" alt="Sanal-T GitHub Stats" />
-  <img height="180" src="https://raw.githubusercontent.com/Sanal-T/Sanal-T/output/cards/2-most-commit-language.svg" alt="Top Commit Languages" />
+  <img height="180" src="https://github-profile-summary-cards.vercel.app/api/cards/stats?username=Sanal-T&theme=tokyonight" alt="Sanal-T GitHub Stats" />
+  <img height="180" src="https://github-profile-summary-cards.vercel.app/api/cards/most-commit-language?username=Sanal-T&theme=tokyonight" alt="Top Commit Languages" />
 </p>
 
 <p align="center">
@@ -146,7 +103,7 @@ Web-based API testing tool that generates and executes test suites directly from
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Sanal-T/Sanal-T/output/cards/0-profile-details.svg" alt="GitHub Activity Summary" />
+  <img src="https://github-profile-summary-cards.vercel.app/api/cards/profile-details?username=Sanal-T&theme=tokyonight" alt="GitHub Activity Summary" />
 </p>
 
 ---
